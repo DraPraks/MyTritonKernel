@@ -1,30 +1,9 @@
-"""Version 1. One Triton program handles one contiguous row."""
+"""Keep the original demo and imports working for the other comparisons."""
 
 import torch
 import triton
-import triton.language as tl
 
-
-@triton.jit
-def _unified_softmax(input_ptr, output_ptr, n_cols, BLOCK_SIZE: tl.constexpr):
-    # 1. Locate this row in the flattened input.
-    row = tl.program_id(0)
-    columns = tl.arange(0, BLOCK_SIZE)
-    offsets = row * n_cols + columns
-
-    # 2. Ignore padding. Negative infinity never raises the maximum,
-    #    and exp(-inf) contributes zero to the sum.
-    valid = columns < n_cols
-    values = tl.load(input_ptr + offsets, mask=valid, other=float("-inf"))
-
-    # 3. Subtract the largest value so exp() cannot overflow.
-    row_max = tl.max(values, axis=0)
-    weights = tl.exp(values - row_max)
-    row_sum = tl.sum(weights, axis=0)
-    probabilities = weights / row_sum
-
-    # 4. Write only the real columns.
-    tl.store(output_ptr + offsets, probabilities, mask=valid)
+from ex_mytriton_pytorch.compare_mytriton_torch import _unified_softmax
 
 
 class UnifiedSoftmax:

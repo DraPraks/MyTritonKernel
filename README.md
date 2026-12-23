@@ -19,6 +19,29 @@ In a new terminal, activate the same environment before running code:
 source ~/venvs/gpu/bin/activate
 ```
 
+## Experiment — Triton vs PyTorch softmax
+
+From the repository root in WSL, activate the environment above and run
+
+```bash
+export TRITON_DEFAULT_FP_FUSION=1
+python ex_mytriton_pytorch/compare_mytriton_torch.py --vary rows
+python ex_mytriton_pytorch/compare_mytriton_torch.py --vary columns
+```
+
+The first test varies rows with 1,024 columns. The second varies columns
+with 1,024 rows. Both double the varying dimension from 1 to 16,384.
+
+Use `--fixed` for the dimension that stays constant and `--sizes` for the
+values to test. For example, to test three widths with 128 rows, run
+
+```bash
+python ex_mytriton_pytorch/compare_mytriton_torch.py --vary columns --fixed 128 --sizes 1023 1024 1025
+```
+
+Each test checks the answers, prints the median Proton time and effective
+bandwidth, and saves the table as a new CSV beside the script.
+
 ## Compare unified softmax kernels
 
 Run `python unified_softmax.py` and `python partitioned_unified_softmax.py`
