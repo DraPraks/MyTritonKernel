@@ -18,3 +18,35 @@ In a new terminal, activate the same environment before running code:
 ```bash
 source ~/venvs/gpu/bin/activate
 ```
+
+## Compare unified softmax kernels
+
+Run `python unified_softmax.py` and `python partitioned_unified_softmax.py`
+to see the same ten inputs turned into probabilities. The partitioned
+example also shows which columns each warp handles.
+
+Both comparison scripts print tables by default. Run
+`python compare_naive_unified.py` to include PyTorch and effective bandwidth.
+Use `python compare_unified.py --csv > results.csv` to save raw timings.
+The table labels differences below 1% as "Within 1%" for readability.
+This is a display threshold, not a statistical test.
+
+With the WSL environment active, run the original 1,024-column size sweep
+or reproduce the RTX 5060 Laptop GPU sweep in `unified_results.csv`.
+
+```bash
+python compare_unified.py
+python compare_unified.py --rows 128 4096 16384 --cols 1024 1025 4096 --warps 2 4 8
+```
+
+Both kernels use one block per contiguous FP32 row. The original lets
+Triton choose the layout. The partitioned version uses Triton Gluon
+(tested with Triton 3.9.0) to assign warp `w` columns starting at
+`w * ceil(cols / warps)`. It masks padding and combines warp maxima and
+sums across the block so the entire row shares one normalization.
+
+Each configuration checks both outputs against PyTorch before timing.
+Times are GPU kernel durations in microseconds, reported as the median
+of three Proton medians by default. Use `--rounds` to change this.
+Speedup is current time divided by partitioned time. Values above 1
+favor partitioning.
